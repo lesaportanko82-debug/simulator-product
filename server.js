@@ -10,7 +10,7 @@ const agent = new https.Agent({ keepAlive: true, maxSockets: 256 });
 
 const HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer']);
 
-const server = http.createServer((req, res) => {
+const handler = (req, res) => {
   if (req.url === '/__proxy_health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   const headers = {};
   for (const [k, v] of Object.entries(req.headers)) if (!HOP.has(k)) headers[k] = v;
@@ -36,8 +36,14 @@ const server = http.createServer((req, res) => {
   });
   req.on('aborted', () => up.destroy());
   req.pipe(up);
-});
-server.requestTimeout = 0;
-server.headersTimeout = 65000;
-server.keepAliveTimeout = 61000;
-server.listen(PORT, () => console.log(`Aksline AI proxy on :${PORT} -> ${TARGET_HOST} (${TARGET_IP})`));
+};
+
+// Платформа может ждать приложение на разных портах — слушаем все типовые
+for (const port of [...new Set([PORT, 8080, 3000, 80, 5000, 8000])]) {
+  const server = http.createServer(handler);
+  server.requestTimeout = 0;
+  server.headersTimeout = 65000;
+  server.keepAliveTimeout = 61000;
+  server.on('error', (e) => console.error(`port ${port}: ${e.message}`));
+  server.listen(port, '0.0.0.0', () => console.log(`Aksline AI proxy on :${port} -> ${TARGET_HOST} (${TARGET_IP})`));
+}
