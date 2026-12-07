@@ -1,0 +1,9 @@
+{
+  "name": "aksline-ai-proxy",
+  "version": "1.0.0",
+  "description": "Посредник в России для Aksline AI: пересылает запросы на основной сервер",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}
